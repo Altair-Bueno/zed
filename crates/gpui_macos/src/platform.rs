@@ -649,6 +649,10 @@ impl Platform for MacPlatform {
         }
     }
 
+    fn send_notification(&self, title: &str, body: &str) -> bool {
+        mac_notification_sys::send_notification(title, None, body, None).is_ok()
+    }
+
     fn register_url_scheme(&self, scheme: &str) -> Task<anyhow::Result<()>> {
         // API only available post Monterey
         // https://developer.apple.com/documentation/appkit/nsworkspace/3753004-setdefaultapplicationaturl

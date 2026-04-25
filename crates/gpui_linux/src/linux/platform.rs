@@ -321,6 +321,14 @@ impl<P: LinuxClient + 'static> Platform for LinuxPlatform<P> {
             .with_common(|common| common.callbacks.open_urls = Some(callback));
     }
 
+    fn send_notification(&self, title: &str, body: &str) -> bool {
+        notify_rust::Notification::new()
+            .summary(title)
+            .body(body)
+            .show()
+            .is_ok()
+    }
+
     fn prompt_for_paths(
         &self,
         options: PathPromptOptions,

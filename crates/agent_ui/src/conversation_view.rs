@@ -2517,15 +2517,24 @@ impl ConversationView {
         let root_work_dirs = root_thread.work_dirs().cloned();
         let root_title = root_thread.title();
 
+        if settings.notify_when_agent_waiting == NotifyWhenAgentWaiting::Never {
+            return;
+        }
+
         // TODO: Change this once we have title summarization for external agents.
-        let title = self.agent.agent_id().0;
+        let title: SharedString = self.agent.agent_id().0.into();
+        let caption: SharedString = caption.into();
+
+        if cx.send_notification(&title, &caption) {
+            return;
+        }
 
         match settings.notify_when_agent_waiting {
             NotifyWhenAgentWaiting::PrimaryScreen => {
                 if let Some(primary) = cx.primary_display() {
                     self.pop_up(
                         icon,
-                        caption.into(),
+                        caption,
                         title,
                         root_session_id,
                         root_work_dirs,
@@ -2537,7 +2546,6 @@ impl ConversationView {
                 }
             }
             NotifyWhenAgentWaiting::AllScreens => {
-                let caption = caption.into();
                 for screen in cx.displays() {
                     self.pop_up(
                         icon,
@@ -2552,9 +2560,7 @@ impl ConversationView {
                     );
                 }
             }
-            NotifyWhenAgentWaiting::Never => {
-                // Don't show anything
-            }
+            NotifyWhenAgentWaiting::Never => {}
         }
     }
 

@@ -227,6 +227,13 @@ pub trait Platform: 'static {
     #[cfg(target_os = "macos")]
     fn write_to_find_pasteboard(&self, item: ClipboardItem);
 
+    /// Sends a desktop notification via the OS notification center.
+    /// Returns `true` if the notification was submitted successfully, `false`
+    /// if the platform does not support it or the submission failed.
+    fn send_notification(&self, _title: &str, _body: &str) -> bool {
+        false
+    }
+
     fn write_credentials(&self, url: &str, username: &str, password: &[u8]) -> Task<Result<()>>;
     fn read_credentials(&self, url: &str) -> Task<Result<Option<(String, Vec<u8>)>>>;
     fn delete_credentials(&self, url: &str) -> Task<Result<()>>;

@@ -44,6 +44,7 @@ image.workspace = true
 itertools.workspace = true
 libc.workspace = true
 log.workspace = true
+mac-notification-sys.workspace = true
 mach2.workspace = true
 media.workspace = true
 metal.workspace = true

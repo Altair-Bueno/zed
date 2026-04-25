@@ -1262,6 +1262,14 @@ impl App {
         self.platform.open_url(url);
     }
 
+    /// Sends a desktop notification with the given title and body text via the
+    /// OS notification center. Returns `true` if the notification was submitted
+    /// successfully, `false` if the platform does not support notifications or
+    /// the submission failed (e.g. D-Bus unavailable on Linux).
+    pub fn send_notification(&self, title: &str, body: &str) -> bool {
+        self.platform.send_notification(title, body)
+    }
+
     /// Registers the given URL scheme (e.g. `zed` for `zed://` urls) to be
     /// opened by the current app.
     ///

@@ -540,6 +540,10 @@ impl Platform for WindowsPlatform {
         self.inner.state.callbacks.open_urls.set(Some(callback));
     }
 
+    fn send_notification(&self, title: &str, body: &str) -> bool {
+        send_toast_notification(title, body).is_ok()
+    }
+
     fn prompt_for_paths(
         &self,
         options: PathPromptOptions,
@@ -1023,6 +1027,58 @@ struct PlatformWindowCreateContext {
     main_receiver: Option<PriorityQueueReceiver<RunnableVariant>>,
     directx_devices: Option<DirectXDevices>,
     dispatcher: Option<Arc<WindowsDispatcher>>,
+}
+
+// Application User Model ID used to associate toast notifications with Zed.
+// Must match what the installer registers in HKCU\Software\Classes\AppUserModelId\{id}.
+const NOTIFICATION_APP_ID: &str = "dev.zed.Zed";
+const NOTIFICATION_DISPLAY_NAME: &str = "Zed";
+
+fn send_toast_notification(title: &str, body: &str) -> windows::core::Result<()> {
+    use windows::{
+        Data::Xml::Dom::XmlDocument,
+        UI::Notifications::{ToastNotification, ToastNotificationManager},
+        core::HSTRING,
+    };
+
+    fn escape_xml(s: &str) -> String {
+        s.replace('&', "&amp;")
+            .replace('<', "&lt;")
+            .replace('>', "&gt;")
+    }
+
+    let xml = format!(
+        concat!(
+            r#"<toast><visual><binding template="ToastGeneric">"#,
+            "<text>{}</text><text>{}</text>",
+            "</binding></visual></toast>",
+        ),
+        escape_xml(title),
+        escape_xml(body),
+    );
+
+    let doc = XmlDocument::new()?;
+    doc.LoadXml(&HSTRING::from(xml.as_str()))?;
+    let toast = ToastNotification::CreateToastNotification(&doc)?;
+
+    // Ensure the AUMID is registered so the notification manager can find it.
+    register_notification_app_id()?;
+
+    let notifier = ToastNotificationManager::CreateToastNotifierWithId(&HSTRING::from(
+        NOTIFICATION_APP_ID,
+    ))?;
+    notifier.Show(&toast)
+}
+
+fn register_notification_app_id() -> windows::core::Result<()> {
+    let key_path = format!(
+        "Software\\Classes\\AppUserModelId\\{}",
+        NOTIFICATION_APP_ID
+    );
+    windows_registry::CURRENT_USER
+        .create(&key_path)?
+        .set_string("DisplayName", NOTIFICATION_DISPLAY_NAME)?;
+    Ok(())
 }
 
 fn open_target(target: impl AsRef<OsStr>) -> Result<()> {
